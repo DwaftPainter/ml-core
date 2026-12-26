@@ -15,3 +15,17 @@ def load_checkpoint(path, device="cpu"):
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
     return model, checkpoint
+
+
+def save_checkpoint(state, path):
+    """Publish a complete file in one rename, keeping the last good model on failure."""
+    from tempfile import NamedTemporaryFile
+
+    target = Path(path)
+    with NamedTemporaryFile(dir=target.parent, prefix=f".{target.name}.", delete=False) as output:
+        temporary = Path(output.name)
+    try:
+        torch.save(state, temporary)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)

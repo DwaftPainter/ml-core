@@ -50,3 +50,20 @@ def test_metrics_against_known_predictions():
     assert result['precision_macro'] == pytest.approx(0.75)
     assert result['recall_macro'] == pytest.approx((1 + 2 / 3) / 2)
     assert result['f1_macro'] == pytest.approx((2 / 3 + 0.8) / 2)
+
+
+def test_interrupted_save_preserves_previous_checkpoint(tmp_path, monkeypatch):
+    from src.checkpoint import save_checkpoint
+
+    target = tmp_path / "best.pt"
+    target.write_bytes(b"previous")
+
+    def interrupted_save(state, path):
+        path.write_bytes(b"partial")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(torch, "save", interrupted_save)
+    with pytest.raises(OSError, match="disk full"):
+        save_checkpoint({}, target)
+    assert target.read_bytes() == b"previous"
+    assert list(tmp_path.iterdir()) == [target]

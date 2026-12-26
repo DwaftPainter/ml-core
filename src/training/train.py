@@ -6,6 +6,7 @@ from pathlib import Path
 
 import torch
 
+from src.checkpoint import save_checkpoint
 from src.config import DEFAULT_CONFIG, load_config
 from src.data.dataset import make_loader
 from src.data.preprocessing import prepare_data
@@ -57,7 +58,7 @@ def train(config):
                     row["validation_loss"], row["validation_accuracy"])
         if validation["loss"] < best_loss:
             best_loss = validation["loss"]
-            torch.save({"model_state_dict": model.state_dict(),
+            save_checkpoint({"model_state_dict": model.state_dict(),
                         "optimizer_state_dict": optimizer.state_dict(),
                         "epoch": epoch, "validation_metric": best_loss,
                         "validation_metric_name": "loss", "validation_metrics": validation,
